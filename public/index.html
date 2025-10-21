@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat Realtime 2 User</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 50px; }
+    #messages { list-style: none; padding: 0; max-height: 300px; overflow-y: auto; }
+    #messages li { padding: 5px 10px; border-bottom: 1px solid #ddd; }
+    #form { display: flex; margin-top: 10px; }
+    #input { flex: 1; padding: 10px; }
+    #send { padding: 10px; }
+  </style>
+</head>
+<body>
+  <h2>Chat Realtime 2 User</h2>
+
+  <div id="loginDiv">
+    <input id="usernameInput" placeholder="Masukkan username" />
+    <button id="loginBtn">Masuk</button>
+  </div>
+
+  <div id="chatDiv" style="display:none;">
+    <ul id="messages"></ul>
+    <form id="form">
+      <input id="input" autocomplete="off" placeholder="Ketik pesan..." />
+      <button>Kirim</button>
+    </form>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const loginDiv = document.getElementById('loginDiv');
+    const chatDiv = document.getElementById('chatDiv');
+    const usernameInput = document.getElementById('usernameInput');
+    const loginBtn = document.getElementById('loginBtn');
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+    const messages = document.getElementById('messages');
+
+    let username = '';
+
+    // Login
+    loginBtn.addEventListener('click', () => {
+      const name = usernameInput.value.trim();
+      if (!name) return alert('Masukkan username dulu!');
+      username = name; // simpan username di frontend
+      loginDiv.style.display = 'none';
+      chatDiv.style.display = 'block';
+    });
+
+    // Kirim pesan
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const message = input.value.trim();
+      if (!message) return;
+      socket.emit('chat message', { username, message }); // kirim username setiap pesan
+      input.value = '';
+    });
+
+    // Terima pesan
+    socket.on('chat message', ({ user, message }) => {
+      const item = document.createElement('li');
+      item.textContent = `${user}: ${message}`;
+      messages.appendChild(item);
+      messages.scrollTop = messages.scrollHeight;
+    });
+  </script>
+</body>
+</html>

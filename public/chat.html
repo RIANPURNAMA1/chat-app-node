@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat Realtime</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 50px; }
+    #messages { list-style: none; padding: 0; max-height: 400px; overflow-y: auto; border: 1px solid #ccc; margin-bottom: 10px; }
+    #messages li { padding: 5px 10px; border-bottom: 1px solid #ddd; }
+    #form { display: flex; }
+    #input { flex: 1; padding: 10px; }
+    #send { padding: 10px; }
+    #logout { margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <h2>Chat Realtime</h2>
+  <button id="logout">Logout</button>
+  <ul id="messages"></ul>
+  <form id="form">
+    <input id="input" autocomplete="off" placeholder="Ketik pesan..." />
+    <button type="submit" id="send">Kirim</button>
+  </form>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const messages = document.getElementById('messages');
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+    const logoutBtn = document.getElementById('logout');
+
+    let username = '';
+
+    // Ambil username dari session
+    fetch('/session')
+      .then(res => res.json())
+      .then(data => {
+        if (!data.username) {
+          window.location.href = '/login.html';
+        } else {
+          username = data.username;
+        }
+      });
+
+    // Logout
+    logoutBtn.addEventListener('click', () => {
+      fetch('/logout')
+        .then(() => window.location.href = '/login.html');
+    });
+
+    // Kirim pesan
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const message = input.value.trim();
+      if (!message) return;
+      socket.emit('chat message', { username, message });
+      input.value = '';
+    });
+
+    // Terima pesan
+    socket.on('chat message', ({ user, message }) => {
+      const item = document.createElement('li');
+      item.textContent = `${user}: ${message}`;
+      if(user === username) {
+        item.style.fontWeight = 'bold'; // pesan sendiri tebal
+      }
+      messages.appendChild(item);
+      messages.scrollTop = messages.scrollHeight;
+    });
+  </script>
+</body>
+</html>
